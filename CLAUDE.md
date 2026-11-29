@@ -36,7 +36,7 @@ CI runs lint and typecheck on every push (Node 22, pnpm).
 ### Key Composables (state management, no Pinia)
 
 - **`useDithering`** — Dithering engine: mode, algorithm, color count, serpentine, pixeliness, palette. Dispatches to the dither functions in `app/utils/dithering.ts` (or the Web Worker).
-- **`usePalette`** — 16 preset palettes + custom palette CRUD. Persistence via localStorage key `ditherit_custom_palettes`.
+- **`usePalette`** — 17 preset palettes + custom palette CRUD. Persistence via localStorage key `ditherit_custom_palettes`.
 - **`useImageGallery`** — Multi-image management with lazy processing. Bulk ZIP download via JSZip.
 
 ### Key Components

@@ -93,6 +93,15 @@ export const PRESET_PALETTES: PresetPalette[] = [
     ]
   },
   {
+    name: 'RGB',
+    value: 'rgb',
+    colors: [
+      { hex: '#FF0000' },
+      { hex: '#00FF00' },
+      { hex: '#0000FF' }
+    ]
+  },
+  {
     name: 'RGBY',
     value: 'rgby',
     colors: [
