@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ditherit",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["nuxi", "dev", "--port", "3001"],
+      "port": 3001
+    }
+  ]
+}
