@@ -12,24 +12,24 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.87",
-    "@iconify-json/simple-icons": "^1.2.68",
-    "@nuxt/content": "^3.13.0",
-    "@nuxt/ui": "^4.4.0",
-    "@nuxtjs/mdc": "^0.21.1",
-    "better-sqlite3": "^12.9.0",
+    "@iconify-json/lucide": "^1.2.161",
+    "@iconify-json/simple-icons": "^1.2.104",
+    "@nuxt/content": "^3.17.0",
+    "@nuxt/ui": "^4.13.1",
+    "@nuxtjs/mdc": "^0.23.4",
+    "better-sqlite3": "^12.11.1",
     "gif.js": "^0.2.0",
     "gifuct-js": "^2.1.2",
     "img-comparison-slider": "^8.0.7",
-    "jszip": "^3.10.1",
-    "nuxt": "^4.3.0",
-    "tailwindcss": "^4.1.18"
+    "jszip": "^3.10.2",
+    "nuxt": "^4.7.0",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@nuxt/eslint": "^1.13.0",
-    "eslint": "^9.39.2",
+    "@nuxt/eslint": "^1.17.0",
+    "eslint": "^9.39.5",
     "typescript": "^5.9.3",
-    "vue-tsc": "^3.2.4"
+    "vue-tsc": "^3.3.14"
   },
   "packageManager": "pnpm@10.28.2",
   "pnpm": {
@@ -42,6 +42,45 @@
       "esbuild",
       "unrs-resolver",
       "vue-demi"
-    ]
+    ],
+    "overrides": {
+      "@tiptap/core": "3.22.3",
+      "@tiptap/extension-blockquote": "3.22.3",
+      "@tiptap/extension-bold": "3.22.3",
+      "@tiptap/extension-bubble-menu": "3.22.3",
+      "@tiptap/extension-bullet-list": "3.22.3",
+      "@tiptap/extension-code": "3.22.3",
+      "@tiptap/extension-code-block": "3.22.3",
+      "@tiptap/extension-collaboration": "3.22.3",
+      "@tiptap/extension-document": "3.22.3",
+      "@tiptap/extension-drag-handle": "3.22.3",
+      "@tiptap/extension-drag-handle-vue-3": "3.22.3",
+      "@tiptap/extension-dropcursor": "3.22.3",
+      "@tiptap/extension-floating-menu": "3.22.3",
+      "@tiptap/extension-gapcursor": "3.22.3",
+      "@tiptap/extension-hard-break": "3.22.3",
+      "@tiptap/extension-heading": "3.22.3",
+      "@tiptap/extension-horizontal-rule": "3.22.3",
+      "@tiptap/extension-image": "3.22.3",
+      "@tiptap/extension-italic": "3.22.3",
+      "@tiptap/extension-link": "3.22.3",
+      "@tiptap/extension-list": "3.22.3",
+      "@tiptap/extension-list-item": "3.22.3",
+      "@tiptap/extension-list-keymap": "3.22.3",
+      "@tiptap/extension-mention": "3.22.3",
+      "@tiptap/extension-node-range": "3.22.3",
+      "@tiptap/extension-ordered-list": "3.22.3",
+      "@tiptap/extension-paragraph": "3.22.3",
+      "@tiptap/extension-placeholder": "3.22.3",
+      "@tiptap/extension-strike": "3.22.3",
+      "@tiptap/extension-text": "3.22.3",
+      "@tiptap/extension-underline": "3.22.3",
+      "@tiptap/extensions": "3.22.3",
+      "@tiptap/markdown": "3.22.3",
+      "@tiptap/pm": "3.22.3",
+      "@tiptap/starter-kit": "3.22.3",
+      "@tiptap/suggestion": "3.22.3",
+      "@tiptap/vue-3": "3.22.3"
+    }
   }
 }
