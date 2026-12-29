@@ -243,7 +243,8 @@ export function useDithering() {
     sourceImage: HTMLImageElement,
     targetCanvas: HTMLCanvasElement,
     width?: number,
-    onProgress?: (v: number) => void
+    onProgress?: (v: number) => void,
+    colors: number[][] = palette.value
   ): Promise<DitherResult> {
     isProcessing.value = true
 
@@ -262,7 +263,7 @@ export function useDithering() {
       ctx.drawImage(sourceImage, 0, 0, ditherWidth, ditherHeight)
       applyTone(ctx, ditherWidth, ditherHeight, buildToneLut(gamma.value, contrast.value))
 
-      const paletteToUse = plainPalette(palette.value.length > 0 ? palette.value : await analyzePalette(sourceImage))
+      const paletteToUse = plainPalette(colors.length > 0 ? colors : await analyzePalette(sourceImage))
       const workerMode = currentWorkerMode()
 
       if (workerMode) {
@@ -324,7 +325,8 @@ export function useDithering() {
   async function ditherGif(
     frames: GifFrame[],
     onProgress?: (progress: number) => void,
-    targetWidth?: number
+    targetWidth?: number,
+    colors: number[][] = palette.value
   ): Promise<DitherResult> {
     isProcessing.value = true
     try {
@@ -368,7 +370,7 @@ export function useDithering() {
       ctx.drawImage(sourceCanvas, 0, 0, ditherWidth, ditherHeight)
 
       // Use the configured palette, or derive one from the first frame if none is set
-      let paletteToUse = palette.value
+      let paletteToUse = colors
       if (paletteToUse.length === 0) {
         paletteToUse = await analyzePalette(scratchCanvas, 8)
       }

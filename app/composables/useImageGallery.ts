@@ -18,6 +18,7 @@ export interface GalleryImage {
   ditheredBlob: Blob | null // raw PNG/GIF blob for download/zip
   ditheredFileSize: number | null // blob.size in bytes
   resizedOriginalSrc: string | null
+  outputWidth: number | undefined // custom width of the last dither, undefined for original size
   isProcessing: boolean
   isStale: boolean // dithered result is outdated and needs re-processing
   isAnimatedGif: boolean
@@ -333,6 +334,7 @@ export function useImageGallery() {
         ditheredBlob: null,
         ditheredFileSize: null,
         resizedOriginalSrc: null,
+        outputWidth: undefined,
         isProcessing: false,
         isStale: false,
         isAnimatedGif,
@@ -478,13 +480,15 @@ export function useImageGallery() {
       const zip = new JSZip()
       const usedNames = new Set<string>()
 
-      // Process any unprocessed images and add all to ZIP
+      // Process any unprocessed or outdated images and add all to ZIP
       for (const image of images.value) {
         let blob = image.ditheredBlob
 
-        // Process if not already processed
-        if (!blob) {
+        // Process if not already processed with the current settings
+        if (!blob || image.isStale) {
           image.isProcessing = true
+          // Cleared up front so a settings change while this runs marks it outdated again
+          image.isStale = false
           try {
             const result = await processImage(image)
             // Revoke old URL if any
@@ -495,6 +499,9 @@ export function useImageGallery() {
             image.ditheredBlob = result.blob
             image.ditheredFileSize = result.blob.size
             blob = result.blob
+          } catch (err) {
+            image.isStale = true
+            throw err
           } finally {
             image.isProcessing = false
           }

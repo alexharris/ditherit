@@ -253,6 +253,7 @@ function checkAndPromptResize(image: GalleryImage): boolean {
   if (image.wasDownscaled) return false
   if (Math.max(image.naturalWidth, image.naturalHeight) > 2500) {
     if (ditherTimeout) clearTimeout(ditherTimeout)
+    ditherTimeout = null
     resizeModalImage.value = image
     showResizeModal.value = true
     return true
@@ -342,19 +343,19 @@ async function handlePaste(e: ClipboardEvent) {
   warnRejectedFiles(result)
 }
 
-// Process a single image — uses cached image loading
-async function processImageForDither(image: GalleryImage, width?: number): Promise<{ url: string; blob: Blob }> {
+// Process a single image — uses cached image loading. Colors default to the current palette.
+async function processImageForDither(image: GalleryImage, width?: number, colors?: number[][]): Promise<{ url: string; blob: Blob }> {
   if (image.isAnimatedGif && image.gifFrames?.length) {
     const result = await ditherGif(image.gifFrames, (progress) => {
       image.processingProgress = progress
-    }, width)
+    }, width, colors)
     image.processingProgress = null
     return { url: result.url, blob: result.blob }
   }
   const img = await loadImage(image.originalSrc)
   const canvas = canvasRef.value
   if (!canvas) throw new Error('Canvas not available')
-  const result = await dither(img, canvas, width, (v) => setProgress(image.id, v))
+  const result = await dither(img, canvas, width, (v) => setProgress(image.id, v), colors)
   return { url: result.url, blob: result.blob }
 }
 
@@ -384,6 +385,7 @@ async function handleDither() {
     const width = sizeWidth.value
     const result = await processImageForDither(selectedImage.value, width)
     setDitheredResult(selectedImage.value.id, result.url, result.blob)
+    selectedImage.value.outputWidth = width
 
     if (width && !selectedImage.value.isAnimatedGif) {
       const resized = await generateResizedOriginal(selectedImage.value, width)
@@ -409,7 +411,10 @@ let ditherTimeout: ReturnType<typeof setTimeout> | null = null
 let skipNextDither = false
 function debouncedDither() {
   if (ditherTimeout) clearTimeout(ditherTimeout)
-  ditherTimeout = setTimeout(() => handleDither(), DITHER_DEBOUNCE_MS)
+  ditherTimeout = setTimeout(() => {
+    ditherTimeout = null
+    handleDither()
+  }, DITHER_DEBOUNCE_MS)
 }
 
 // True while a newly selected image is being analyzed, before dithering takes over
@@ -682,12 +687,40 @@ async function downloadSingleImage(format: 'png' | 'jpg' | 'svg' | 'gif') {
   URL.revokeObjectURL(url)
 }
 
+// Dither an image that isn't selected, for Download All. "Original" means the image's own
+// colors, but the current palette holds the selected image's, so analyze this one.
+async function processImageForDownload(image: GalleryImage) {
+  const colors = selectedPreset.value === 'original'
+    ? await analyzePalette(await loadImage(image.originalSrc))
+    : undefined
+  return processImageForDither(image, image.outputWidth, colors)
+}
+
+// Bring the selected image up to date: let a running dither finish, then apply any change
+// still waiting on the debounce or, in manual mode, on the Dither It button
+async function settleSelectedImage() {
+  if (isProcessing.value) {
+    await new Promise<void>((resolve) => {
+      const stop = watch(isProcessing, () => {
+        stop()
+        resolve()
+      })
+    })
+  }
+  if (!ditherTimeout && !hasPendingChanges.value) return
+  if (ditherTimeout) clearTimeout(ditherTimeout)
+  ditherTimeout = null
+  hasPendingChanges.value = false
+  await handleDither()
+}
+
 async function handleDownload(format: 'png' | 'jpg' | 'svg' | 'gif') {
   if (images.value.length > 1) {
     const converter = format === 'jpg' ? convertBlobToJpeg
       : format === 'svg' ? generateSvgBlob
         : undefined
-    await downloadAll(processImageForDither, format, converter)
+    await settleSelectedImage()
+    await downloadAll(processImageForDownload, format, converter)
   } else {
     await downloadSingleImage(format)
   }
