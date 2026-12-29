@@ -8,10 +8,8 @@ import type { GalleryImage, AddImagesResult } from '~/composables/useImageGaller
 import { MAX_UPLOAD_MB } from '~/composables/useImageGallery'
 const DEFAULT_IMAGES = ['chart.jpg', 'earth.png', 'frog.gif', 'snoopy.gif']
 
-// The first example is what visitors see on load, so start fetching it before the app boots
-useHead({
-  link: [{ rel: 'preload', as: 'fetch', href: `/examples/${DEFAULT_IMAGES[0]}`, crossorigin: 'anonymous', fetchpriority: 'high' }]
-})
+// Prerendered into the page's HTML so visitors see the first example before the app boots
+const introPreviewSrc = `/examples/${DEFAULT_IMAGES[0]}`
 
 // Bumped on every run so an earlier run stops adding images
 let defaultImagesRun = 0
@@ -1224,7 +1222,7 @@ const footerLinks = [
             class="flex flex-1 flex-col items-center overflow-hidden p-2 lg:px-8 lg:py-2"
           >
             <div
-              v-if="selectedImage"
+              v-if="selectedImage || isIntro"
               class="flex h-full w-full min-h-0 flex-col items-center"
             >
               <!-- Top zone (flex-1): centered between top bar and image -->
@@ -1256,7 +1254,7 @@ const footerLinks = [
               </div>
 
               <!-- Image + toolbar zone -->
-              <div class="flex min-h-0 w-full flex-[0_1_70%] flex-col items-center justify-center gap-2 lg:flex-[0_1_85%]" :class="{ '[container-type:size]': fitActive }">
+              <div v-if="selectedImage" class="flex min-h-0 w-full flex-[0_1_70%] flex-col items-center justify-center gap-2 lg:flex-[0_1_85%]" :class="{ '[container-type:size]': fitActive }">
               <!-- Image wrapper -->
               <div
                 ref="imageContainerRef"
@@ -1469,6 +1467,22 @@ const footerLinks = [
 
               </div><!-- end image+toolbar zone -->
 
+              <!-- Same layout before the app has loaded the first example; h-10 stands in for the toolbar -->
+              <div v-else class="flex min-h-0 w-full flex-[0_1_70%] flex-col items-center justify-center gap-2 lg:flex-[0_1_85%]">
+                <div class="relative min-h-0 max-h-full max-w-full overflow-hidden" style="aspect-ratio: 800/800">
+                  <img
+                    :src="introPreviewSrc"
+                    alt="Example image"
+                    width="800"
+                    height="800"
+                    fetchpriority="high"
+                    class="h-full w-full max-h-full max-w-full no-touch-callout"
+                    draggable="false"
+                  >
+                </div>
+                <div class="h-10 shrink-0" />
+              </div>
+
               <!-- Bottom spacer (flex-1) -->
               <div class="flex-1 min-h-0" />
 
@@ -1479,7 +1493,7 @@ const footerLinks = [
 
       <!-- Bottom Bar (thumbnails + actions) -->
       <footer
-        class="hidden lg:flex shrink-0 items-center gap-2 bg-white rounded-xl shadow-sm mx-auto w-[70%] mb-6 mt-1 px-3 py-2 dark:bg-gray-800"
+        class="hidden lg:flex shrink-0 items-center gap-2 bg-white rounded-xl shadow-sm mx-auto w-[70%] min-h-18 mb-6 mt-1 px-3 py-2 dark:bg-gray-800"
       >
         <!-- Left spacer — grows equally with the action buttons so the thumbnails stay centered in the bar -->
         <div class="flex-1 basis-0" />
@@ -1529,7 +1543,7 @@ const footerLinks = [
         <ImageThumbnailStrip
           :images="images"
           :selected-id="selectedImage?.id"
-          class="flex-1 min-w-0"
+          class="flex-1 min-w-0 min-h-14"
           @select="selectImage"
           @remove="removeImage"
           @add="triggerFileInput"

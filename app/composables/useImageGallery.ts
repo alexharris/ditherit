@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import { nextTick } from 'vue'
 
 export interface GifFrame {
@@ -487,6 +486,8 @@ export function useImageGallery() {
     isDownloadingAll.value = true
 
     try {
+      // Loaded on demand: only this download needs it
+      const { default: JSZip } = await import('jszip')
       const zip = new JSZip()
       const usedNames = new Set<string>()
 
