@@ -1128,7 +1128,7 @@ const footerLinks = [
               :color="showCompare ? 'primary' : 'neutral'"
               :variant="showCompare ? 'soft' : 'ghost'"
               size="sm"
-              :disabled="!selectedImage.ditheredDataUrl"
+              :disabled="!selectedImage?.ditheredDataUrl"
               @click="showCompare = !showCompare"
             />
             <UButton
@@ -1136,7 +1136,7 @@ const footerLinks = [
               color="neutral"
               variant="ghost"
               size="sm"
-              :disabled="!selectedImage.ditheredDataUrl"
+              :disabled="!selectedImage?.ditheredDataUrl"
               @click="openDownload('single')"
             />
             <UButton
@@ -1145,7 +1145,7 @@ const footerLinks = [
               color="error"
               variant="ghost"
               size="sm"
-              @click="removeImage(selectedImage.id)"
+              @click="selectedImage && removeImage(selectedImage.id)"
             />
           </div>
 

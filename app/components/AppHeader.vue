@@ -2,6 +2,12 @@
 const colorMode = useColorMode()
 const router = useRouter()
 const route = useRoute()
+const isDark = computed(() => colorMode.value === 'dark')
+const currentPath = computed(() => route.path)
+
+function toggleColorMode() {
+  colorMode.preference = isDark.value ? 'light' : 'dark'
+}
 const { open: openContact } = useContactModal()
 
 defineProps<{ showBack?: boolean }>()
@@ -62,8 +68,8 @@ function mobileNavigate(item: typeof navItems[number]) {
         :key="item.id"
         :label="item.label"
         color="neutral"
-        :variant="route.path === item.to ? 'soft' : 'ghost'"
-        :aria-current="route.path === item.to ? 'page' : undefined"
+        :variant="currentPath === item.to ? 'soft' : 'ghost'"
+        :aria-current="currentPath === item.to ? 'page' : undefined"
         size="sm"
         :to="'contact' in item ? undefined : item.to"
         :target="'external' in item ? '_blank' : undefined"
@@ -84,24 +90,24 @@ function mobileNavigate(item: typeof navItems[number]) {
 
     <!-- Desktop dark mode toggle -->
     <UButton
-      :icon="colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon'"
-      :aria-label="colorMode.value === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
+      :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
       color="neutral"
       variant="ghost"
       size="sm"
       class="hidden lg:flex"
-      @click="colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'"
+      @click="toggleColorMode"
     />
 
     <!-- Mobile dark mode toggle + menu button -->
     <div class="ml-auto flex items-center gap-0.5 lg:hidden">
       <UButton
-        :icon="colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon'"
-        :aria-label="colorMode.value === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
+        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
         color="neutral"
         variant="ghost"
         size="sm"
-        @click="colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'"
+        @click="toggleColorMode"
       />
       <UButton
         icon="i-lucide-menu"
@@ -128,10 +134,10 @@ function mobileNavigate(item: typeof navItems[number]) {
             v-for="item in navItems"
             :key="item.id"
             class="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors"
-            :class="route.path === item.to
+            :class="currentPath === item.to
               ? 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'
               : 'text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800'"
-            :aria-current="route.path === item.to ? 'page' : undefined"
+            :aria-current="currentPath === item.to ? 'page' : undefined"
             @click="mobileNavigate(item)"
           >
             <div class="flex items-center gap-2.5">

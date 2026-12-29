@@ -280,8 +280,8 @@ export function useImageGallery() {
       let gifFrames: GifFrame[] | null = null
       let gifFrameCount: number | null = null
       let wasDownscaled = false
-      let uploadWidth = 0
-      let uploadHeight = 0
+      let uploadWidth: number
+      let uploadHeight: number
 
       // Object URL avoids building a huge base64 string just to read dimensions
       const objectUrl = URL.createObjectURL(file)
