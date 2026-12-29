@@ -1,3 +1,4 @@
+import { applyToneLut } from './tone'
 import { oklabToRgb, rgbToOklab } from './oklab'
 
 // Palette analysis: picks N representative colors from an image.
@@ -260,11 +261,14 @@ export function quantizeBins(bins: ColorBin[], count: number, algorithm: Palette
     .map(({ c }) => c)
 }
 
-/** Analyzes an image or canvas and returns up to `count` RGB palette colors. */
+/** Analyzes an image or canvas (after the optional tone table) and returns up to `count` RGB palette colors. */
 export function extractPalette(
   source: HTMLImageElement | HTMLCanvasElement,
   count: number,
-  algorithm: PaletteAlgorithm = DEFAULT_PALETTE_ALGORITHM
+  algorithm: PaletteAlgorithm = DEFAULT_PALETTE_ALGORITHM,
+  toneLut: Uint8ClampedArray | null = null
 ): number[][] {
-  return quantizeBins(buildHistogram(samplePixels(source)), count, algorithm)
+  const pixels = samplePixels(source)
+  if (toneLut) applyToneLut(pixels, toneLut)
+  return quantizeBins(buildHistogram(pixels), count, algorithm)
 }

@@ -64,6 +64,7 @@ const advancedOpen = ref(false)
     </UButton>
 
     <div v-if="advancedOpen" class="rounded-md border border-gray-200 dark:border-gray-700 p-3 space-y-3">
+      <SidebarAdjustments />
       <HelpTooltip>
         <template #label>
           <span class="text-xs font-medium uppercase tracking-wide text-muted">Pixeliness</span>

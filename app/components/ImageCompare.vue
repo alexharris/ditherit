@@ -7,6 +7,8 @@ const props = defineProps<{
   ditheredSrc: string
   alt?: string
   imageStyle?: Record<string, string>
+  // Stretch to the container's width instead of stopping at the image's natural size
+  fill?: boolean
   // Restart both animations together (for animated GIFs while compare is visible)
   syncAnimation?: boolean
 }>()
@@ -85,6 +87,7 @@ function onSlide(event: Event) {
   <div class="image-compare-wrapper">
     <img-comparison-slider
       class="image-compare-slider"
+      :class="{ 'image-compare-fill': fill }"
       :value="exposure"
       @slide="onSlide"
     >
@@ -149,5 +152,13 @@ function onSlide(event: Event) {
   .compare-image {
     max-height: 60vh;
   }
+}
+
+.image-compare-fill {
+  width: 100%;
+}
+
+.image-compare-fill .compare-image {
+  max-height: none;
 }
 </style>

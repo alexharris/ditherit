@@ -53,6 +53,10 @@ CI runs lint and typecheck on every push (Node 22, pnpm).
 - `addPixelation()` — Block-size pixelation effect via canvas downscale/upscale
 - `getClosestColor()` — Euclidean distance color matching
 
+### Gamma / Contrast (`app/utils/tone.ts`)
+
+Applied through a 256-entry lookup table to the source pixels, before both dithering and palette analysis. The original shown in the compare view stays unadjusted.
+
 ### Palette Analysis (`app/utils/palette-analysis.ts`)
 
 Picks the "Original (from image)" palette. The image is downscaled and bucketed into a color histogram once, then handed to one of the algorithms in `PALETTE_ALGORITHMS` (K-means in OKLab, median cut, popularity). To add an algorithm, write a `PaletteQuantizer` (`(bins, count) => number[][]`) and add an entry to `PALETTE_ALGORITHMS` — the UI selector, deduplication and dark→light sorting come for free.

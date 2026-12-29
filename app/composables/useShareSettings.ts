@@ -3,6 +3,7 @@ import { DIFFUSION_ALGORITHMS, DITHER_MODES, type ColorSpace, type DitherMode } 
 import { PRESET_PALETTES } from '~/composables/usePalette'
 import { BAYER_SIZES, KNOLL_PATTERNS, type BayerSize, type KnollPattern } from '~/utils/dithering'
 import { DEFAULT_PALETTE_ALGORITHM, PALETTE_ALGORITHMS, type PaletteAlgorithm } from '~/utils/palette-analysis'
+import { CONTRAST_RANGE, DEFAULT_CONTRAST, DEFAULT_GAMMA, GAMMA_RANGE } from '~/utils/tone'
 
 // Dither settings encoded as URL query params so a look can be shared or linked from a blog post.
 // Only non-default values are written, and only the ones the current mode uses. The image itself
@@ -22,11 +23,13 @@ const DEFAULTS = {
   pixelate: 1,
   smooth: false,
   sharp: false,
+  gamma: DEFAULT_GAMMA,
+  contrast: DEFAULT_CONTRAST,
   count: 8,
   method: DEFAULT_PALETTE_ALGORITHM as PaletteAlgorithm
 }
 
-const SHARE_KEYS = ['mode', 'algo', 'serpentine', 'space', 'matrix', 'pattern', 'scale', 'pixelate', 'smooth', 'sharp', 'palette', 'colors', 'count', 'method']
+const SHARE_KEYS = ['mode', 'algo', 'serpentine', 'space', 'matrix', 'pattern', 'scale', 'pixelate', 'smooth', 'sharp', 'gamma', 'contrast', 'palette', 'colors', 'count', 'method']
 
 const HEX_LIST = /^[0-9a-f]{6}(-[0-9a-f]{6}){1,31}$/i
 
@@ -38,6 +41,12 @@ function first(value: LocationQuery[string] | undefined): string | undefined {
 function intInRange(value: string | undefined, min: number, max: number): number | undefined {
   if (value === undefined || !/^\d+$/.test(value)) return undefined
   const n = parseInt(value, 10)
+  return n >= min && n <= max ? n : undefined
+}
+
+function numberInRange(value: string | undefined, { min, max }: { min: number, max: number }): number | undefined {
+  if (value === undefined || !/^-?\d+(\.\d+)?$/.test(value)) return undefined
+  const n = Number(value)
   return n >= min && n <= max ? n : undefined
 }
 
@@ -64,6 +73,8 @@ export function useShareSettings() {
     if (dithering.pixeliness.value !== DEFAULTS.pixelate) q.pixelate = String(dithering.pixeliness.value)
     if (dithering.smoothPixels.value) q.smooth = '1'
     if (dithering.pixelatedRendering.value) q.sharp = '1'
+    if (dithering.gamma.value !== DEFAULTS.gamma) q.gamma = String(dithering.gamma.value)
+    if (dithering.contrast.value !== DEFAULTS.contrast) q.contrast = String(dithering.contrast.value)
 
     const preset = paletteState.selectedPreset.value
     if (preset === 'original') {
@@ -113,6 +124,8 @@ export function useShareSettings() {
     dithering.pixeliness.value = intInRange(get('pixelate'), 1, 25) ?? DEFAULTS.pixelate
     dithering.smoothPixels.value = get('smooth') === '1'
     dithering.pixelatedRendering.value = get('sharp') === '1'
+    dithering.gamma.value = numberInRange(get('gamma'), GAMMA_RANGE) ?? DEFAULTS.gamma
+    dithering.contrast.value = numberInRange(get('contrast'), CONTRAST_RANGE) ?? DEFAULTS.contrast
 
     dithering.analyzeColorCount.value = intInRange(get('count'), 2, 32) ?? DEFAULTS.count
     const method = get('method')
@@ -160,6 +173,7 @@ export function useShareSettings() {
       `- Color space: ${d.colorSpace.value}`,
       `- Bayer matrix: ${d.bayerSize.value}, Knoll pattern: ${d.knollPattern.value}`,
       `- Pixel scale: ${d.pixelScale.value}x, pixelate: ${d.pixeliness.value}x, smooth pixels ${onOff(d.smoothPixels.value)}`,
+      `- Gamma: ${d.gamma.value}, contrast: ${d.contrast.value}`,
       `- Palette: ${presetName}, ${colors.length} colors: ${colors.join(' ')}`,
       `- Palette extraction: ${d.paletteAlgorithm.value}, ${d.analyzeColorCount.value} colors`,
       `- Output width: ${d.sizeWidth.value ?? 'original'}`,

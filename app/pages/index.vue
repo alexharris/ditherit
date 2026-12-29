@@ -23,6 +23,8 @@ const {
   knollPattern,
   smoothPixels,
   pixelatedRendering,
+  gamma,
+  contrast,
   palette,
   colorSpace,
   originalWidth,
@@ -81,6 +83,31 @@ const imageContainerRef = ref<HTMLElement | null>(null)
 const { scale, isZoomed, transformStyle, attachListeners, detachListeners, reset: resetZoom, zoomIn, zoomOut } = useZoom({
   containerRef: imageContainerRef
 })
+
+// ── Fit to view: scale the picture up to fill the work area (display only) ────
+// Off, a picture is never shown larger than its own pixels. Remembered across visits.
+const FIT_KEY = 'ditherit_fit_to_view'
+const fitToView = ref(import.meta.client && localStorage.getItem(FIT_KEY) === 'true')
+watch(fitToView, (val) => {
+  localStorage.setItem(FIT_KEY, String(val))
+  resetZoom()
+})
+
+// Desktop only: on mobile most pictures already fill the screen, and the toggle is hidden
+const fitActive = computed(() => fitToView.value && isDesktop.value)
+
+const imageBoxStyle = computed(() => {
+  if (!originalWidth.value || !originalHeight.value) return {}
+  const aspectRatio = `${originalWidth.value}/${originalHeight.value}`
+  if (!fitActive.value) return { aspectRatio }
+  // cqw/cqh measure the image + toolbar zone; 3rem leaves room for the toolbar and gap
+  return { aspectRatio, width: `min(100cqw, (100cqh - 3rem) * ${originalWidth.value / originalHeight.value})` }
+})
+
+const imageStyle = computed(() => ({
+  ...(isZoomed.value ? transformStyle.value : {}),
+  ...(pixelatedRendering.value ? { imageRendering: 'pixelated' } : {})
+}))
 
 // ── Compare overlay: slider drag vs pan when zoomed ───────────────────────────
 const isSliderDragging = ref(false)
@@ -841,7 +868,7 @@ watch(selectedImage, async (newImage) => {
 }, { immediate: true })
 
 // Re-analyze image palette when color count or method changes (only affects "original" preset)
-watch([analyzeColorCount, paletteAlgorithm], async () => {
+async function reanalyzePalette() {
   if (selectedPreset.value === 'original' && selectedImage.value) {
     const img = await loadImage(selectedImage.value.originalSrc)
     const colors = await analyzePalette(img)
@@ -849,6 +876,15 @@ watch([analyzeColorCount, paletteAlgorithm], async () => {
     palette.value = colors
     setPaletteFromRgb(colors)
   }
+}
+watch([analyzeColorCount, paletteAlgorithm], reanalyzePalette)
+
+// Gamma and contrast shift the image's colors, so its palette follows. Debounced for slider
+// drags, but shorter than the dither debounce so the new palette is ready before the dither runs.
+let toneTimeout: ReturnType<typeof setTimeout> | null = null
+watch([gamma, contrast], () => {
+  if (toneTimeout) clearTimeout(toneTimeout)
+  toneTimeout = setTimeout(reanalyzePalette, DITHER_DEBOUNCE_MS / 2)
 })
 
 // Sync palette editor changes to dithering palette
@@ -861,7 +897,7 @@ watch(paletteAsRgb, (newPalette) => {
 const hasPendingChanges = ref(false)
 
 // Auto-dither selected image when any setting changes
-watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, knollPattern, smoothPixels, paletteAsRgb, sizeWidth, colorSpace], () => {
+watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, knollPattern, smoothPixels, gamma, contrast, paletteAsRgb, sizeWidth, colorSpace], () => {
   if (!autoApply.value) {
     if (selectedImage.value) hasPendingChanges.value = true
     return
@@ -874,7 +910,7 @@ watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, kno
 
 // Mark non-selected images as stale when settings change so they re-dither on next select
 // but keep their ditheredDataUrl so the old result stays visible during recalculation
-watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, knollPattern, smoothPixels, paletteAsRgb, colorSpace], () => {
+watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, knollPattern, smoothPixels, gamma, contrast, paletteAsRgb, colorSpace], () => {
   // Note: width changes only affect the selected image, so we don't include it here
   images.value.forEach((img) => {
     if (img.id !== selectedImage.value?.id && img.ditheredDataUrl) {
@@ -1163,12 +1199,12 @@ const footerLinks = [
               </div>
 
               <!-- Image + toolbar zone -->
-              <div class="flex min-h-0 w-full flex-[0_1_70%] flex-col items-center justify-center gap-2 lg:flex-[0_1_85%]">
+              <div class="flex min-h-0 w-full flex-[0_1_70%] flex-col items-center justify-center gap-2 lg:flex-[0_1_85%]" :class="{ '[container-type:size]': fitActive }">
               <!-- Image wrapper -->
               <div
                 ref="imageContainerRef"
                 class="relative min-h-0 max-h-full max-w-full overflow-hidden"
-                :style="originalWidth && originalHeight ? { aspectRatio: `${originalWidth}/${originalHeight}` } : {}"
+                :style="imageBoxStyle"
               >
                 <template v-if="selectedImage.ditheredDataUrl">
                   <!-- Comparison slider -->
@@ -1179,7 +1215,8 @@ const footerLinks = [
                     :alt="selectedImage.fileName"
                     :sync-animation="showCompare && selectedImage.isAnimatedGif"
                     class="h-full w-full max-h-full max-w-full"
-                    :image-style="isZoomed || pixelatedRendering ? { ...(isZoomed ? transformStyle : {}), ...(pixelatedRendering ? { imageRendering: 'pixelated' } : {}) } : undefined"
+                    :fill="fitActive"
+                    :image-style="imageStyle"
                   />
 
                   <!-- Dithered only -->
@@ -1188,7 +1225,7 @@ const footerLinks = [
                     :src="selectedImage.ditheredDataUrl"
                     :alt="selectedImage.fileName"
                     class="h-full w-full max-h-full max-w-full no-touch-callout"
-                    :style="isZoomed ? { ...transformStyle, ...(pixelatedRendering ? { imageRendering: 'pixelated' } : {}) } : (pixelatedRendering ? { imageRendering: 'pixelated' } : {})"
+                    :style="imageStyle"
                     draggable="false"
                   />
                 </template>
@@ -1199,7 +1236,7 @@ const footerLinks = [
                   :src="selectedImage.originalSrc"
                   :alt="selectedImage.fileName"
                   class="h-full w-full max-h-full max-w-full no-touch-callout"
-                  :style="isZoomed ? { ...transformStyle, ...(pixelatedRendering ? { imageRendering: 'pixelated' } : {}) } : (pixelatedRendering ? { imageRendering: 'pixelated' } : {})"
+                  :style="imageStyle"
                   draggable="false"
                 />
 
@@ -1242,6 +1279,19 @@ const footerLinks = [
                   @click="showCompare = !showCompare"
                 >
                   <span class="hidden lg:inline">Compare</span>
+                </UButton>
+                <UButton
+                  icon="i-lucide-maximize"
+                  :color="fitToView ? 'primary' : 'neutral'"
+                  :variant="fitToView ? 'soft' : 'ghost'"
+                  size="sm"
+                  aria-label="Fit to view"
+                  title="Scale the picture to fill the view"
+                  class="hidden lg:inline-flex"
+                  :aria-pressed="fitToView"
+                  @click="fitToView = !fitToView"
+                >
+                  <span>Fit</span>
                 </UButton>
                 <div class="flex items-center rounded-md border border-gray-200 dark:border-gray-700">
                   <UButton

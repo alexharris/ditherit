@@ -8,6 +8,8 @@ A client-side image dithering web app. Upload images, apply dithering algorithms
 - **Customizable palettes** — 16 presets (Gameboy, CMYK, monochrome, etc.) plus full custom palette editing
 - **Adjustable color count** — Control how many colors appear in the output
 - **Pixeliness control** — Block-size pixelation effect
+- **Gamma and contrast** — Adjust the image before it is dithered
+- **Fit to view** — Scale small images up to fill the work area
 - **Before/after comparison** — Interactive slider to compare original and dithered images
 - **Batch processing** — Upload multiple images, process them all, bulk download as ZIP
 - **File size reporting** — See how dithered images compare to originals

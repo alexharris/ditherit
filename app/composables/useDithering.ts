@@ -1,6 +1,7 @@
 import type { BayerSize, KnollPattern } from '~/utils/dithering'
 import { DEFAULT_PALETTE_ALGORITHM, extractPalette, type PaletteAlgorithm } from '~/utils/palette-analysis'
 import { addPixelation, bayerDither, blueNoiseDither, dizzyDither, kernelDiffusionDither, knollPatternDither, riemersmaDither, simple2DDither } from '~/utils/dithering'
+import { applyToneLut, buildToneLut, DEFAULT_CONTRAST, DEFAULT_GAMMA } from '~/utils/tone'
 
 // Returns a 24-bit RGB color (0xRRGGBB) guaranteed not to appear in the given palette.
 // Used to designate the GIF transparent color index without conflicting with dithered pixels.
@@ -100,6 +101,8 @@ const bayerSize = ref<BayerSize>(4)
 const knollPattern = ref<KnollPattern>(8)
 const smoothPixels = ref(false)
 const pixelatedRendering = ref(false)
+const gamma = ref(DEFAULT_GAMMA)
+const contrast = ref(DEFAULT_CONTRAST)
 const palette = ref<number[][]>([])
 const colorSpace = ref<ColorSpace>('rgb')
 const originalWidth = ref(0)
@@ -213,11 +216,21 @@ export function useDithering() {
     }
   }
 
+  // Applies gamma/contrast to the ctx's current contents
+  function applyTone(ctx: CanvasRenderingContext2D, width: number, height: number, lut: Uint8ClampedArray | null) {
+    if (!lut) return
+    const imageData = ctx.getImageData(0, 0, width, height)
+    applyToneLut(imageData.data, lut)
+    ctx.putImageData(imageData, 0, 0)
+  }
+
+  // Expects an unadjusted source: gamma/contrast are applied here so the palette matches
+  // the colors that actually get dithered
   async function analyzePalette(
     source: HTMLImageElement | HTMLCanvasElement,
     count = analyzeColorCount.value
   ): Promise<number[][]> {
-    return extractPalette(source, count, paletteAlgorithm.value)
+    return extractPalette(source, count, paletteAlgorithm.value, buildToneLut(gamma.value, contrast.value))
   }
 
   function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -247,6 +260,7 @@ export function useDithering() {
       targetCanvas.width = ditherWidth
       targetCanvas.height = ditherHeight
       ctx.drawImage(sourceImage, 0, 0, ditherWidth, ditherHeight)
+      applyTone(ctx, ditherWidth, ditherHeight, buildToneLut(gamma.value, contrast.value))
 
       const paletteToUse = plainPalette(palette.value.length > 0 ? palette.value : await analyzePalette(sourceImage))
       const workerMode = currentWorkerMode()
@@ -265,7 +279,7 @@ export function useDithering() {
               color: 'warning'
             })
           }
-          ctx.drawImage(sourceImage, 0, 0, ditherWidth, ditherHeight)
+          // The canvas still holds the adjusted source: the worker only got a copy of its pixels
           ditherOnMainThread(ctx, ditherWidth, ditherHeight, paletteToUse)
         }
       } else {
@@ -360,6 +374,7 @@ export function useDithering() {
       }
       paletteToUse = plainPalette(paletteToUse)
       const workerMode = currentWorkerMode()
+      const toneLut = buildToneLut(gamma.value, contrast.value)
 
       // Only enable transparency encoding if the GIF actually has transparent pixels.
       // gif.js designates its closest palette entry to the transparent color — so setting it
@@ -391,16 +406,15 @@ export function useDithering() {
         ctx.clearRect(0, 0, ditherWidth, ditherHeight)
         sourceCtx.putImageData(imageData, 0, 0)
         ctx.drawImage(sourceCanvas, 0, 0, ditherWidth, ditherHeight)
+        applyTone(ctx, ditherWidth, ditherHeight, toneLut)
 
         if (workerMode) {
           try {
             const scaledImageData = ctx.getImageData(0, 0, ditherWidth, ditherHeight)
             ctx.putImageData(await ditherInWorker(workerMode, scaledImageData, paletteToUse), 0, 0)
           } catch {
-            // Worker failed — fall back to main-thread dithering for this frame
-            ctx.clearRect(0, 0, ditherWidth, ditherHeight)
-            sourceCtx.putImageData(imageData, 0, 0)
-            ctx.drawImage(sourceCanvas, 0, 0, ditherWidth, ditherHeight)
+            // Worker failed — fall back to main-thread dithering for this frame.
+            // The canvas still holds the adjusted frame.
             ditherOnMainThread(ctx, ditherWidth, ditherHeight, paletteToUse)
           }
         } else {
@@ -457,6 +471,8 @@ export function useDithering() {
     knollPattern,
     smoothPixels,
     pixelatedRendering,
+    gamma,
+    contrast,
     palette,
     colorSpace,
     originalWidth,
