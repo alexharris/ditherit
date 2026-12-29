@@ -1,3 +1,14 @@
+import { execSync } from 'node:child_process'
+
+// Shown in the footer so it's clear which build is live, e.g. "v2026.12.29-327faaa" (commit date and hash)
+function getVersion() {
+  try {
+    return execSync('git log -1 --date=format:%Y.%m.%d --format=v%cd-%h', { encoding: 'utf8' }).trim()
+  } catch {
+    return 'dev'
+  }
+}
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/content'],
@@ -34,6 +45,12 @@ export default defineNuxtConfig({
   },
 
   css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    public: {
+      version: getVersion()
+    }
+  },
 
   vite: {
     optimizeDeps: {

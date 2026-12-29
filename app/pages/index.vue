@@ -974,6 +974,8 @@ watch([ditherMode, algorithm, serpentine, pixeliness, pixelScale, bayerSize, kno
   })
 }, { deep: true })
 
+const { version } = useRuntimeConfig().public
+
 const footerLinks = [
   { label: 'Submit Feedback', to: '/contact', contact: true },
   { label: 'Blog', to: '/blog' },
@@ -1652,6 +1654,7 @@ const footerLinks = [
         variant="link"
         size="xs"
       />
+      <span class="px-2 text-xs text-gray-500 dark:text-gray-400">{{ version }}</span>
     </footer>
 
     <!-- Quant Frog mascot (desktop only) — click to meet them -->
