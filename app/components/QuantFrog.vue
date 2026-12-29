@@ -41,6 +41,9 @@ watch(isOpen, (open) => {
         <img
           :src="frogSrc"
           alt=""
+          width="320"
+          height="285"
+          loading="lazy"
           draggable="false"
           class="w-29 select-none"
         >
@@ -51,6 +54,8 @@ watch(isOpen, (open) => {
           <img
             :src="frogSrc"
             alt=""
+            width="320"
+            height="285"
             class="w-40"
           >
           <p

@@ -30,14 +30,14 @@ const { resetAll, copyDebugInfo } = useShareSettings()
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-4">
           <span class="text-sm text-gray-700 dark:text-gray-300">Auto-dither</span>
-          <USwitch v-model="autoApply" size="sm" />
+          <USwitch v-model="autoApply" aria-label="Auto-dither" size="sm" />
         </div>
         <p class="text-xs text-muted">Re-dithers automatically when any setting changes. Turn off to apply changes manually.</p>
       </div>
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-4">
           <span class="text-sm text-gray-700 dark:text-gray-300">Auto-downscale</span>
-          <USwitch v-model="autoDownscale" size="sm" />
+          <USwitch v-model="autoDownscale" aria-label="Auto-downscale" size="sm" />
         </div>
         <p class="text-xs text-muted">Shrinks images larger than 4096px on their longest side when added. Turn off to keep full resolution, which may be slow or fail on some devices.</p>
       </div>
@@ -48,6 +48,7 @@ const { resetAll, copyDebugInfo } = useShareSettings()
         <span class="text-sm text-gray-700 dark:text-gray-300">Dark mode</span>
         <USwitch
           :model-value="colorMode.value === 'dark'"
+          aria-label="Dark mode"
           size="sm"
           @update:model-value="colorMode.preference = $event ? 'dark' : 'light'"
         />
@@ -55,7 +56,7 @@ const { resetAll, copyDebugInfo } = useShareSettings()
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-4">
           <span class="text-sm text-gray-700 dark:text-gray-300">Pixelated rendering</span>
-          <USwitch v-model="pixelatedRendering" size="sm" />
+          <USwitch v-model="pixelatedRendering" aria-label="Pixelated rendering" size="sm" />
         </div>
         <p class="text-xs text-muted">Forces sharp pixel edges with no anti-aliasing. Useful when the image is displayed at a non-native size.</p>
       </div>
@@ -67,6 +68,7 @@ const { resetAll, copyDebugInfo } = useShareSettings()
         <p class="text-xs text-muted">OKLab produces better hue fidelity on colorful images. Applies to error diffusion and Riemersma modes.</p>
         <USelect
           v-model="colorSpace"
+          aria-label="Color space"
           :items="[{ label: 'RGB', value: 'rgb' }, { label: 'OKLab', value: 'oklab' }]"
           class="w-full"
           :ui="{ base: 'text-left' }"

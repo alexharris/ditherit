@@ -8,8 +8,45 @@ import type { GalleryImage, AddImagesResult } from '~/composables/useImageGaller
 import { MAX_UPLOAD_MB } from '~/composables/useImageGallery'
 const DEFAULT_IMAGES = ['chart.jpg', 'earth.png', 'frog.gif', 'snoopy.gif']
 
-function addDefaultImages() {
-  addImagesFromUrls(DEFAULT_IMAGES.map(fileName => ({ url: `/examples/${fileName}`, fileName })))
+// The first example is what visitors see on load, so start fetching it before the app boots
+useHead({
+  link: [{ rel: 'preload', as: 'fetch', href: `/examples/${DEFAULT_IMAGES[0]}`, crossorigin: 'anonymous', fetchpriority: 'high' }]
+})
+
+// Bumped on every run so an earlier run stops adding images
+let defaultImagesRun = 0
+
+async function addDefaultImages() {
+  const run = ++defaultImagesRun
+  const isCurrent = () => isIntro.value && run === defaultImagesRun
+  const [first, ...rest] = DEFAULT_IMAGES.map(fileName => ({ url: `/examples/${fileName}`, fileName }))
+
+  await addImagesFromUrls([first!], isCurrent)
+  // The other examples are over 1 MB, so hold them back until the first result is on screen
+  await firstDitherDone()
+  if (isCurrent()) await addImagesFromUrls(rest, isCurrent)
+}
+
+// Resolves once any image is dithered, or after a few seconds (e.g. auto-dither is off)
+function firstDitherDone(): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timeout)
+      stop()
+      resolve()
+    }
+    const timeout = setTimeout(finish, 4000)
+    const stop = watch(processedCount, (count) => {
+      if (count > 0) finish()
+    })
+  })
+}
+
+// The user's first upload replaces the example images
+function leaveIntro(addedIds: string[]) {
+  if (!isIntro.value || addedIds.length === 0) return
+  isIntro.value = false
+  images.value.filter(img => !addedIds.includes(img.id)).forEach(img => removeImage(img.id))
 }
 
 const {
@@ -281,13 +318,8 @@ async function handleDrop(e: DragEvent) {
   isDragging.value = false
   const files = e.dataTransfer?.files
   if (files && files.length > 0) {
-    const wasIntro = isIntro.value
-    const oldIds = wasIntro ? images.value.map(img => img.id) : []
     const result = await addImages(files)
-    if (wasIntro && result.added > 0) {
-      isIntro.value = false
-      oldIds.forEach(id => removeImage(id))
-    }
+    leaveIntro(result.addedIds)
     if (result.added > 0 && selectedImage.value && checkAndPromptResize(selectedImage.value)) {
       result.largeFiles = result.largeFiles.filter(f => f !== selectedImage.value!.fileName)
     }
@@ -298,13 +330,8 @@ async function handleDrop(e: DragEvent) {
 async function handleFileSelect(e: Event) {
   const target = e.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
-    const wasIntro = isIntro.value
-    const oldIds = wasIntro ? images.value.map(img => img.id) : []
     const result = await addImages(target.files)
-    if (wasIntro && result.added > 0) {
-      isIntro.value = false
-      oldIds.forEach(id => removeImage(id))
-    }
+    leaveIntro(result.addedIds)
     if (result.added > 0 && selectedImage.value && checkAndPromptResize(selectedImage.value)) {
       result.largeFiles = result.largeFiles.filter(f => f !== selectedImage.value!.fileName)
     }
@@ -330,13 +357,8 @@ async function handlePaste(e: ClipboardEvent) {
   }
   if (imageFiles.length === 0) return
   e.preventDefault()
-  const wasIntro = isIntro.value
-  const oldIds = wasIntro ? images.value.map(img => img.id) : []
   const result = await addImages(imageFiles)
-  if (wasIntro && result.added > 0) {
-    isIntro.value = false
-    oldIds.forEach(id => removeImage(id))
-  }
+  leaveIntro(result.addedIds)
   if (result.added > 0 && selectedImage.value && checkAndPromptResize(selectedImage.value)) {
     result.largeFiles = result.largeFiles.filter(f => f !== selectedImage.value!.fileName)
   }
@@ -1305,6 +1327,8 @@ const footerLinks = [
                 <div class="flex-1" />
                 <UButton
                   icon="i-lucide-columns-2"
+                  aria-label="Compare"
+                  :aria-pressed="showCompare"
                   :color="showCompare ? 'primary' : 'neutral'"
                   :variant="showCompare ? 'soft' : 'ghost'"
                   size="sm"
@@ -1329,6 +1353,7 @@ const footerLinks = [
                 <div class="flex items-center rounded-md border border-gray-200 dark:border-gray-700">
                   <UButton
                     icon="i-lucide-minus"
+                    aria-label="Zoom out"
                     color="neutral"
                     variant="ghost"
                     size="sm"
@@ -1338,6 +1363,7 @@ const footerLinks = [
                   <span class="min-w-10 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400 select-none">{{ Math.round(scale * 100) }}%</span>
                   <UButton
                     icon="i-lucide-plus"
+                    aria-label="Zoom in"
                     color="neutral"
                     variant="ghost"
                     size="sm"
@@ -1348,6 +1374,7 @@ const footerLinks = [
                 <UPopover>
                   <UButton
                     icon="i-lucide-info"
+                    aria-label="Info"
                     color="neutral"
                     variant="ghost"
                     size="sm"
@@ -1365,6 +1392,7 @@ const footerLinks = [
                 </UPopover>
                 <UButton
                   icon="i-lucide-download"
+                  aria-label="Download"
                   color="neutral"
                   variant="ghost"
                   size="sm"
@@ -1375,6 +1403,7 @@ const footerLinks = [
                 </UButton>
                 <UButton
                   icon="i-lucide-bar-chart-2"
+                  aria-label="File size report"
                   color="neutral"
                   variant="ghost"
                   size="sm"
@@ -1385,6 +1414,7 @@ const footerLinks = [
                 <UButton
                   v-if="!isDefaultImage"
                   icon="i-lucide-trash-2"
+                  aria-label="Remove"
                   color="primary"
                   variant="ghost"
                   size="sm"
@@ -1491,7 +1521,7 @@ const footerLinks = [
 
       <!-- Mobile Thumbnail Strip (multiple images) -->
       <div
-        v-if="images.length > 1"
+        v-if="images.length > 1 || isIntro"
         class="flex lg:hidden shrink-0 items-center gap-2 border-t border-gray-100 bg-white px-2 py-2 dark:border-gray-800 dark:bg-gray-800"
       >
         <ImageThumbnailStrip
@@ -1598,6 +1628,9 @@ const footerLinks = [
           <img
             :src="hatSrc"
             alt="Black cap embroidered with Dither it! in red"
+            width="256"
+            height="165"
+            loading="lazy"
             class="block w-full"
           >
         </a>

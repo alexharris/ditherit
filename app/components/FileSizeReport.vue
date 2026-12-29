@@ -75,13 +75,13 @@ const savedKb = computed(() => {
       <div class="min-w-0">
         <p
           class="text-xl font-bold leading-tight"
-          :class="ditheredFileSize ? 'text-gray-800 dark:text-gray-100' : 'text-gray-300 dark:text-gray-500'"
+          :class="ditheredFileSize ? 'text-gray-800 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'"
         >
           {{ ditheredFileSize ? `${percentage}%` : '—' }}
         </p>
         <p
           class="text-xs font-medium"
-          :class="ditheredFileSize && isSmaller ? 'text-green-600 dark:text-green-400' : 'text-gray-300 dark:text-gray-500'"
+          :class="ditheredFileSize && isSmaller ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'"
         >
           {{ ditheredFileSize && isSmaller ? `${savedKb} KB` : '— KB' }} saved
         </p>
@@ -99,8 +99,8 @@ const savedKb = computed(() => {
         <span
           class="font-medium"
           :class="ditheredFileSize
-            ? (isSmaller ? 'text-green-600 dark:text-green-400' : 'text-primary')
-            : 'text-gray-100 dark:text-gray-400'"
+            ? (isSmaller ? 'text-green-700 dark:text-green-400' : 'text-primary')
+            : 'text-gray-500 dark:text-gray-400'"
         >
           {{ ditheredFileSize ? `${ditheredKb} KB` : '— KB' }}
         </span>

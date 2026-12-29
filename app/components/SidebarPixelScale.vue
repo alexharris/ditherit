@@ -43,7 +43,7 @@ const advancedOpen = ref(false)
         Make the "pixels" bigger for a chunkier look
       </template>
       <div class="mt-2">
-        <USlider v-model="pixelScale" :min="1" :max="25" :step="1" />
+        <USlider v-model="pixelScale" aria-label="Pixel scale" :min="1" :max="25" :step="1" />
         <span class="text-xs text-gray-500">{{ pixelScale }}x</span>
       </div>
     </HelpTooltip>
@@ -53,6 +53,7 @@ const advancedOpen = ref(false)
       variant="ghost"
       size="sm"
       class="-mx-2"
+      :aria-expanded="advancedOpen"
       @click="advancedOpen = !advancedOpen"
     >
       <span class="text-xs font-medium uppercase tracking-wide text-muted">Advanced</span>
@@ -73,7 +74,7 @@ const advancedOpen = ref(false)
           Dither at full size, then reduce and re-enlarge to create larger pixels. Can be messy.
         </template>
         <div class="mt-2">
-          <USlider v-model="pixeliness" :min="1" :max="25" :step="1" />
+          <USlider v-model="pixeliness" aria-label="Pixeliness" :min="1" :max="25" :step="1" />
           <span class="text-xs text-gray-500">{{ pixeliness }}x</span>
         </div>
       </HelpTooltip>

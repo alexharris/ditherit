@@ -159,34 +159,25 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
   <div class="space-y-3">
     <!-- Color Swatches -->
     <div v-if="palette.length" class="flex flex-wrap gap-1">
-      <div v-for="(color, i) in palette" :key="i" class="relative">
-        <button
-          type="button"
-          class="size-9 lg:size-7 rounded-full shadow-sm shadow-black/30 cursor-pointer transition-all"
-          :class="[
-            editingIndex === i
-              ? 'ring-2 ring-ditherit/30 scale-110'
-              : ''
-          ]"
-          :style="{ backgroundColor: color.hex }"
-          :aria-label="`Edit color ${color.hex}`"
-          @click="handleColorClick(i)"
-        />
-        <!-- Remove button on hover/edit -->
-        <button
-          v-if="palette.length > 2"
-          type="button"
-          class="absolute -right-1 -top-1 size-4 rounded-full bg-red-500 text-white text-xs flex items-center justify-center opacity-0 hover:opacity-100 touch-visible transition-opacity"
-          :class="{ 'opacity-100': editingIndex === i }"
-          @click.stop="handleRemoveColor(i)"
-        >
-          <UIcon name="i-lucide-x" class="size-3" />
-        </button>
-      </div>
+      <button
+        v-for="(color, i) in palette"
+        :key="i"
+        type="button"
+        class="size-9 lg:size-7 rounded-full shadow-sm shadow-black/30 cursor-pointer transition-all"
+        :class="[
+          editingIndex === i
+            ? 'ring-2 ring-ditherit/30 scale-110'
+            : ''
+        ]"
+        :style="{ backgroundColor: color.hex }"
+        :aria-label="`Edit color ${color.hex}`"
+        @click="handleColorClick(i)"
+      />
       <!-- Add color button -->
       <button
         type="button"
         class="size-9 lg:size-7 rounded-full border-2 border-dashed border-gray-100 dark:border-gray-500 flex items-center justify-center text-gray-500 hover:border-gray-500 hover:text-gray-500 transition-colors"
+        aria-label="Add color"
         @click="handleAddColor"
       >
         <UIcon name="i-lucide-plus" class="size-4" />
@@ -206,6 +197,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
       <div class="flex items-center gap-2">
         <UInput
           v-model="hexInput"
+          aria-label="Hex color"
           size="sm"
           class="flex-1 font-mono"
           @keyup.enter="commitHex"
@@ -216,6 +208,15 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
           size="sm"
           @click="commitHex"
         />
+        <UButton
+          v-if="palette.length > 2"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          size="sm"
+          aria-label="Remove color"
+          @click="handleRemoveColor(editingIndex)"
+        />
       </div>
     </div>
 
@@ -223,6 +224,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
     <span class="text-xs font-medium uppercase tracking-wide text-muted">Presets</span>
     <USelect
       :model-value="selectedPreset"
+      aria-label="Palette preset"
       :items="presetOptions"
       class="w-full"
       @update:model-value="handlePresetChange"
@@ -254,6 +256,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
         </template>
         <USelect
           :model-value="paletteAlgorithm"
+          aria-label="Color selection method"
           :items="paletteAlgorithmOptions"
           class="mt-1 w-full"
           @update:model-value="(v) => emit('update:paletteAlgorithm', v as PaletteAlgorithm)"
@@ -267,6 +270,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
       <div class="flex items-center gap-2">
         <UInputNumber
           v-model="colorCountInput"
+          aria-label="Number of colors"
           :min="2"
           :max="32"
           class="flex-1"
@@ -323,6 +327,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
       <div v-if="activeTab === 'save'" class="space-y-2">
         <UInput
           v-model="newPaletteName"
+          aria-label="Palette name"
           placeholder="Enter palette name"
           size="sm"
           @keyup.enter="handleSave"
@@ -340,6 +345,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
       <div v-if="activeTab === 'export'" class="space-y-2">
         <UTextarea
           :model-value="exportJson"
+          aria-label="Palette JSON"
           readonly
           :rows="4"
           class="font-mono text-xs"
@@ -357,6 +363,7 @@ function toggleTab(tab: 'save' | 'export' | 'import') {
       <div v-if="activeTab === 'import'" class="space-y-2">
         <UTextarea
           v-model="importJson"
+          aria-label="Palette JSON"
           placeholder='Paste palette JSON, e.g. [{"hex":"#ffffff"},{"hex":"#000000"}]'
           :rows="4"
           class="font-mono text-xs"

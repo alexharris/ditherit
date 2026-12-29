@@ -42,6 +42,7 @@ export interface AddImagesResult {
   downscaled: DownscaledImage[]
   largeFiles: string[]
   added: number
+  addedIds: string[]
 }
 
 export const MAX_UPLOAD_MB = 100
@@ -266,7 +267,7 @@ export function useImageGallery() {
     const failed: string[] = []
     const downscaled: DownscaledImage[] = []
     const largeFiles: string[] = []
-    let added = 0
+    const addedIds: string[] = []
 
     for (const file of fileArray) {
       if (file.size > MAX_FILE_SIZE) {
@@ -351,7 +352,7 @@ export function useImageGallery() {
         largeFiles.push(file.name)
       }
 
-      added++
+      addedIds.push(newImage.id)
 
       // Auto-select if this is the first image
       if (images.value.length === 1) {
@@ -359,19 +360,28 @@ export function useImageGallery() {
       }
     }
 
-    return { tooLarge, failed, downscaled, largeFiles, added }
+    return { tooLarge, failed, downscaled, largeFiles, added: addedIds.length, addedIds }
   }
 
   // Fetches in parallel but adds in the given order, so the first entry is always the
-  // first image in the gallery (and auto-selected) regardless of which download finishes first
-  async function addImagesFromUrls(entries: { url: string, fileName: string }[]) {
+  // first image in the gallery (and auto-selected) regardless of which download finishes first.
+  // Stops, and drops an image that was still decoding, once shouldContinue returns false.
+  async function addImagesFromUrls(entries: { url: string, fileName: string }[], shouldContinue: () => boolean = () => true) {
     const pending = entries.map(async ({ url, fileName }) => {
       const blob = await (await fetch(url)).blob()
       return new File([blob], fileName, { type: blob.type })
     })
+    // Downloads we stop waiting for must not surface as unhandled rejections
+    pending.forEach(file => file.catch(() => {}))
     for (const file of pending) {
       try {
-        await addImages([await file])
+        const loaded = await file
+        if (!shouldContinue()) return
+        const { addedIds } = await addImages([loaded])
+        if (!shouldContinue()) {
+          addedIds.forEach(id => removeImage(id))
+          return
+        }
       } catch {
         // Skip a failed download; keep adding the rest
       }

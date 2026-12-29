@@ -28,6 +28,7 @@ const advancedOpen = ref(false)
       </template>
       <USelect
         v-model="ditherMode"
+        aria-label="Dither mode"
         :items="ditherModes"
         class="mt-2 w-full"
         :ui="{ base: 'text-left' }"
@@ -39,6 +40,7 @@ const advancedOpen = ref(false)
       <span class="text-xs font-medium uppercase tracking-wide text-muted">Algorithm</span>
       <USelect
         v-model="algorithm"
+        aria-label="Algorithm"
         :items="DIFFUSION_ALGORITHMS"
         class="w-full"
       />
@@ -49,6 +51,7 @@ const advancedOpen = ref(false)
       <span class="text-xs font-medium uppercase tracking-wide text-muted">Matrix Size</span>
       <USelect
         v-model="bayerSize"
+        aria-label="Matrix size"
         :items="BAYER_SIZES"
         class="w-full"
       />
@@ -65,6 +68,7 @@ const advancedOpen = ref(false)
         </template>
         <USelect
           v-model="knollPattern"
+          aria-label="Knoll pattern"
           :items="KNOLL_PATTERNS"
           class="mt-1.5 w-full"
         />
