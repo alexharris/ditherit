@@ -1,3 +1,4 @@
+import { readPixels } from './image-tasks'
 import { applyToneLut } from './tone'
 import { oklabToRgb, rgbToOklab } from './oklab'
 
@@ -55,19 +56,24 @@ export function buildHistogram(data: Uint8ClampedArray): ColorBin[] {
   return bins
 }
 
-function samplePixels(source: HTMLImageElement | HTMLCanvasElement): Uint8ClampedArray {
-  const srcW = source instanceof HTMLImageElement ? source.naturalWidth : source.width
-  const srcH = source instanceof HTMLImageElement ? source.naturalHeight : source.height
+async function samplePixels(source: HTMLImageElement | HTMLCanvasElement, toneLut: Uint8ClampedArray | null): Promise<Uint8ClampedArray> {
+  const isImage = source instanceof HTMLImageElement
+  const srcW = isImage ? source.naturalWidth : source.width
+  const srcH = isImage ? source.naturalHeight : source.height
   const scale = Math.min(1, SAMPLE_MAX_SIDE / Math.max(srcW, srcH))
   const w = Math.max(1, Math.round(srcW * scale))
   const h = Math.max(1, Math.round(srcH * scale))
+
+  if (isImage) return (await readPixels(source, w, h, toneLut)).data
 
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.drawImage(source, 0, 0, w, h)
-  return ctx.getImageData(0, 0, w, h).data
+  const { data } = ctx.getImageData(0, 0, w, h)
+  if (toneLut) applyToneLut(data, toneLut)
+  return data
 }
 
 // --- Helpers ---
@@ -262,13 +268,12 @@ export function quantizeBins(bins: ColorBin[], count: number, algorithm: Palette
 }
 
 /** Analyzes an image or canvas (after the optional tone table) and returns up to `count` RGB palette colors. */
-export function extractPalette(
+export async function extractPalette(
   source: HTMLImageElement | HTMLCanvasElement,
   count: number,
   algorithm: PaletteAlgorithm = DEFAULT_PALETTE_ALGORITHM,
   toneLut: Uint8ClampedArray | null = null
-): number[][] {
-  const pixels = samplePixels(source)
-  if (toneLut) applyToneLut(pixels, toneLut)
+): Promise<number[][]> {
+  const pixels = await samplePixels(source, toneLut)
   return quantizeBins(buildHistogram(pixels), count, algorithm)
 }

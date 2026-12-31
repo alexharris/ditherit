@@ -53,6 +53,10 @@ CI runs lint and typecheck on every push (Node 22, pnpm).
 - `addPixelation()` — Block-size pixelation effect via canvas downscale/upscale
 - `getClosestColor()` — Euclidean distance color matching
 
+### Image Worker (`app/utils/image-tasks.ts`)
+
+`readPixels()` and `encodeImage()` decode, scale and encode images in `image-worker.ts`, falling back to the main thread when the browser or format doesn't support it. Use these instead of `getImageData`/`toDataURL`/`toBlob` on full-size images: on a phone photo those freeze the page for hundreds of milliseconds.
+
 ### Gamma / Contrast (`app/utils/tone.ts`)
 
 Applied through a 256-entry lookup table to the source pixels, before both dithering and palette analysis. The original shown in the compare view stays unadjusted.

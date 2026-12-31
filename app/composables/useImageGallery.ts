@@ -16,7 +16,7 @@ export interface GalleryImage {
   ditheredDataUrl: string | null // blob URL for display
   ditheredBlob: Blob | null // raw PNG/GIF blob for download/zip
   ditheredFileSize: number | null // blob.size in bytes
-  resizedOriginalSrc: string | null
+  resizedOriginalSrc: string | null // blob URL
   outputWidth: number | undefined // custom width of the last dither, undefined for original size
   isProcessing: boolean
   isStale: boolean // dithered result is outdated and needs re-processing
@@ -399,6 +399,7 @@ export function useImageGallery() {
       if (img?.ditheredDataUrl) {
         URL.revokeObjectURL(img.ditheredDataUrl)
       }
+      if (img?.resizedOriginalSrc) URL.revokeObjectURL(img.resizedOriginalSrc)
 
       images.value.splice(index, 1)
 
@@ -421,6 +422,7 @@ export function useImageGallery() {
       if (img.ditheredDataUrl) {
         URL.revokeObjectURL(img.ditheredDataUrl)
       }
+      if (img.resizedOriginalSrc) URL.revokeObjectURL(img.resizedOriginalSrc)
     })
     images.value = []
     selectedId.value = null
@@ -442,10 +444,14 @@ export function useImageGallery() {
     }
   }
 
-  function setResizedOriginal(id: string, dataUrl: string | null) {
+  function setResizedOriginal(id: string, url: string | null) {
     const image = images.value.find(img => img.id === id)
     if (image) {
-      image.resizedOriginalSrc = dataUrl
+      const oldUrl = image.resizedOriginalSrc
+      image.resizedOriginalSrc = url
+      if (oldUrl) nextTick(() => URL.revokeObjectURL(oldUrl))
+    } else if (url) {
+      URL.revokeObjectURL(url) // removed while it was being resized
     }
   }
 
@@ -468,6 +474,7 @@ export function useImageGallery() {
       if (img.ditheredDataUrl) {
         URL.revokeObjectURL(img.ditheredDataUrl)
       }
+      if (img.resizedOriginalSrc) URL.revokeObjectURL(img.resizedOriginalSrc)
       img.ditheredDataUrl = null
       img.ditheredBlob = null
       img.ditheredFileSize = null

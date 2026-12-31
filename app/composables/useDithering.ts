@@ -1,6 +1,7 @@
 import type { BayerSize, KnollPattern } from '~/utils/dithering'
 import { DEFAULT_PALETTE_ALGORITHM, extractPalette, type PaletteAlgorithm } from '~/utils/palette-analysis'
 import { addPixelation, bayerDither, blueNoiseDither, dizzyDither, kernelDiffusionDither, knollPatternDither, riemersmaDither, simple2DDither } from '~/utils/dithering'
+import { readPixels } from '~/utils/image-tasks'
 import { applyToneLut, buildToneLut, DEFAULT_CONTRAST, DEFAULT_GAMMA } from '~/utils/tone'
 
 // Returns a 24-bit RGB color (0xRRGGBB) guaranteed not to appear in the given palette.
@@ -258,19 +259,18 @@ export function useDithering() {
       const ditherWidth = scale > 1 ? Math.max(1, Math.round(finalWidth / scale)) : finalWidth
       const ditherHeight = scale > 1 ? Math.max(1, Math.round(finalHeight / scale)) : finalHeight
 
+      const paletteToUse = plainPalette(colors.length > 0 ? colors : await analyzePalette(sourceImage))
+      const sourcePixels = await readPixels(sourceImage, ditherWidth, ditherHeight, buildToneLut(gamma.value, contrast.value))
+
       targetCanvas.width = ditherWidth
       targetCanvas.height = ditherHeight
-      ctx.drawImage(sourceImage, 0, 0, ditherWidth, ditherHeight)
-      applyTone(ctx, ditherWidth, ditherHeight, buildToneLut(gamma.value, contrast.value))
-
-      const paletteToUse = plainPalette(colors.length > 0 ? colors : await analyzePalette(sourceImage))
+      ctx.putImageData(sourcePixels, 0, 0)
       const workerMode = currentWorkerMode()
 
       if (workerMode) {
         // --- Offload to Web Worker, with main-thread fallback ---
         try {
-          const imageData = ctx.getImageData(0, 0, ditherWidth, ditherHeight)
-          ctx.putImageData(await ditherInWorker(workerMode, imageData, paletteToUse, onProgress), 0, 0)
+          ctx.putImageData(await ditherInWorker(workerMode, sourcePixels, paletteToUse, onProgress), 0, 0)
         } catch (err) {
           const isTimeout = err instanceof Error && err.message === 'Dither worker timeout'
           if (isTimeout) {

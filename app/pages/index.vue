@@ -6,6 +6,7 @@ import { PRESET_PALETTES } from '~/composables/usePalette'
 import { BAYER_SIZES, KNOLL_PATTERNS } from '~/utils/dithering'
 import type { GalleryImage, AddImagesResult } from '~/composables/useImageGallery'
 import { MAX_UPLOAD_MB } from '~/composables/useImageGallery'
+import { encodeImage } from '~/utils/image-tasks'
 const DEFAULT_IMAGES = ['chart.jpg', 'earth.png', 'frog.gif', 'snoopy.gif']
 
 // Prerendered into the page's HTML so visitors see the first example before the app boots
@@ -379,39 +380,31 @@ async function processImageForDither(image: GalleryImage, width?: number, colors
   return { url: result.url, blob: result.blob }
 }
 
-function generateResizedOriginal(image: GalleryImage, width: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    // Use cached image loading for resized original too
-    loadImage(image.originalSrc).then((img) => {
-      const canvas = document.createElement('canvas')
-      const height = (img.naturalHeight / img.naturalWidth) * width
-      canvas.width = width
-      canvas.height = height
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(img, 0, 0, width, height)
-      resolve(canvas.toDataURL('image/png'))
-    }).catch(reject)
-  })
+async function generateResizedOriginal(image: GalleryImage, width: number): Promise<string> {
+  const height = (image.naturalHeight / image.naturalWidth) * width
+  return URL.createObjectURL(await encodeImage(image.originalSrc, 'image/png', { width, height }))
 }
 
 async function handleDither() {
   if (!selectedImage.value || !canvasRef.value || !sizeValid.value) return
   if (showResizeModal.value) return
 
-  setProcessing(selectedImage.value.id, true)
+  // The user may select another image while this one is processed
+  const image = selectedImage.value
+  setProcessing(image.id, true)
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
   try {
     const width = sizeWidth.value
-    const result = await processImageForDither(selectedImage.value, width)
-    setDitheredResult(selectedImage.value.id, result.url, result.blob)
-    selectedImage.value.outputWidth = width
+    const result = await processImageForDither(image, width)
+    setDitheredResult(image.id, result.url, result.blob)
+    image.outputWidth = width
 
-    if (width && !selectedImage.value.isAnimatedGif) {
-      const resized = await generateResizedOriginal(selectedImage.value, width)
-      setResizedOriginal(selectedImage.value.id, resized)
+    if (width && !image.isAnimatedGif) {
+      const resized = await generateResizedOriginal(image, width)
+      setResizedOriginal(image.id, resized)
     } else {
-      setResizedOriginal(selectedImage.value.id, null)
+      setResizedOriginal(image.id, null)
     }
   } catch (err) {
     toast.add({
@@ -421,8 +414,8 @@ async function handleDither() {
     })
     console.error('Dithering failed:', err)
   } finally {
-    setProgress(selectedImage.value.id, null)
-    setProcessing(selectedImage.value.id, false)
+    setProgress(image.id, null)
+    setProcessing(image.id, false)
   }
 }
 
@@ -447,6 +440,10 @@ function formatBytes(bytes: number): string {
   if (kb < 1024) return `${kb.toFixed(1)} KB`
   return `${(kb / 1024).toFixed(1)} MB`
 }
+
+// Converted copies are kept as long as the dithered blob: the file size card, the download
+// menu and the download itself all need the same one
+const convertedBlobs = new WeakMap<Blob, Map<string, Promise<Blob>>>()
 
 const jpgSizeMap = reactive(new Map<string, number>())
 const jpgBlobTracker = new Map<string, Blob>()
@@ -614,25 +611,20 @@ const footerSvgLabel = computed(() => {
   return images.value.length <= 1 ? 'SVG' : 'SVG ZIP'
 })
 
-async function convertBlobToFormat(pngBlob: Blob, mimeType: string, quality = 0.92): Promise<Blob> {
-  const img = new Image()
-  const url = URL.createObjectURL(pngBlob)
-  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url })
-  URL.revokeObjectURL(url)
-  const canvas = document.createElement('canvas')
-  canvas.width = img.width
-  canvas.height = img.height
-  const ctx = canvas.getContext('2d')!
-  if (mimeType === 'image/jpeg') {
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
+function convertBlobToFormat(pngBlob: Blob, mimeType: string): Promise<Blob> {
+  const byType = convertedBlobs.get(pngBlob) ?? new Map<string, Promise<Blob>>()
+  convertedBlobs.set(pngBlob, byType)
+  let converted = byType.get(mimeType)
+  if (!converted) {
+    converted = encodeImage(pngBlob, mimeType, { quality: 0.92 })
+    converted.catch(() => byType.delete(mimeType))
+    byType.set(mimeType, converted)
   }
-  ctx.drawImage(img, 0, 0)
-  return new Promise(resolve => canvas.toBlob(b => resolve(b!), mimeType, quality))
+  return converted
 }
 
-function convertBlobToJpeg(pngBlob: Blob, quality = 0.92): Promise<Blob> {
-  return convertBlobToFormat(pngBlob, 'image/jpeg', quality)
+function convertBlobToJpeg(pngBlob: Blob): Promise<Blob> {
+  return convertBlobToFormat(pngBlob, 'image/jpeg')
 }
 
 async function generateSvgBlob(pngBlob: Blob): Promise<Blob> {
@@ -882,15 +874,17 @@ watch(selectedImage, async (newImage) => {
 
     // Show the spinner during palette analysis when a dither will follow
     const willDither = !newImage.ditheredDataUrl || newImage.isStale
+    if (preparingTimeout) clearTimeout(preparingTimeout)
+    isPreparing.value = willDither
     if (willDither) {
-      if (preparingTimeout) clearTimeout(preparingTimeout)
-      isPreparing.value = true
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     }
 
     const img = await loadImage(newImage.originalSrc)
 
     const colors = await analyzePalette(img)
+    // Another image was selected meanwhile; its own run takes over
+    if (selectedImage.value?.id !== newImage.id) return
 
     if (willDither) {
       // Hold until the debounced dither has started (it sets isProcessing), so the
@@ -923,8 +917,9 @@ watch(selectedImage, async (newImage) => {
 // Re-analyze image palette when color count or method changes (only affects "original" preset)
 async function reanalyzePalette() {
   if (selectedPreset.value === 'original' && selectedImage.value) {
-    const img = await loadImage(selectedImage.value.originalSrc)
-    const colors = await analyzePalette(img)
+    const { id, originalSrc } = selectedImage.value
+    const colors = await analyzePalette(await loadImage(originalSrc))
+    if (selectedImage.value?.id !== id || selectedPreset.value !== 'original') return
     updateOriginalPalette(colors)
     palette.value = colors
     setPaletteFromRgb(colors)
